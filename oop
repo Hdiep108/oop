@@ -63,6 +63,21 @@ def get_db():
     return conn
 
 
+# Câu 2a: GET /Warehouse?id=<WarehouseID>
+@app.route('/Warehouse', methods=['GET'])
+def get_Warehouse():
+    try:
+        warehouse_id = int(request.args.get('id'))
+    except (TypeError, ValueError):
+        return jsonify({'error': 'Warehouse not found'}), 404
+
+    conn = get_db()
+    row = conn.execute('SELECT * FROM Warehouse WHERE WarehouseID = ?', (warehouse_id,)).fetchone()
+    conn.close()
+
+    if row is None:
+        return jsonify({'error': 'Warehouse not found'}), 404
+    return jsonify(dict(row)), 200
 
 
 # Câu 2a: GET /Book
