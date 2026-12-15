@@ -1,0 +1,270 @@
+import json
+import sqlite3
+
+
+from flask import Flask, jsonify, request, render_template_string
+
+
+# Câu 1c: khai báo app Flask và DATABASE = 'MyDataBase.db'
+# TODO
+app = Flask(__name__)
+DATABASE= 'MyDataBase.db'
+
+
+# Câu 1a: init_db() tạo bảng Book trong MyDataBase.db
+# TODO
+def get_db():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    return conn
+def init_db():
+    conn = get_db()
+    conn.execute('CREATE TABLE IF NOT EXISTS Book (BookID INTEGER PRIMARY KEY AUTOINCREMENT, BookName TEXT, ISBN TEXT, PublisherID INTEGER, CoverImage TEXT, Price INTEGER, CategoryID INTEGER)')
+    conn.commit()
+    conn.close()
+# Câu 1b: seed_data() thêm đúng 5 bản ghi vào bảng Book
+# TODO
+def seed_data():
+    rows = [
+        ('Khong gia dinh', '12345',1,'image1',20,2),
+        ('Deep learning', '23456',4,'image2',30,1),
+        ('Nguoi ngua', '78945', 5,'image3',15,2),
+        ('Hello World', '12745',1,'image4',60,2),
+        ('Home alone', '16345',1,'image1',20,4),
+    ]
+    conn = get_db()
+    conn.executemany('INSERT INTO Book (BookName, ISBN, PublisherID, CoverImage,Price, CategoryID )' 'VALUES (?,?,?,?,?,?)', rows)
+    conn.commit()
+    conn.close()
+
+
+# Câu 1d: route '/' (hàm index) trả về chuỗi STT_HoVaTen_MaDe
+# TODO
+@app.route('/')
+def index():
+    return '10_11243905_NguyenThiHongDiep_4'
+
+import json
+import sqlite3
+
+
+from flask import Flask, jsonify, request, render_template_string
+
+
+app = Flask(__name__)
+DATABASE = 'MyDataBase.db'  # file SQLite do hệ thống chấm tạo sẵn
+
+
+
+
+def get_db():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row  # cho phép dict(row)
+    return conn
+
+
+
+
+# Câu 2a: GET /Book
+@app.route('/Book', methods=['GET'])
+def get_Book():
+    # TODO
+    conn = get_db()
+    rows = conn.execute('SELECT * FROM Book ORDER BY BookID').fetchall()
+    conn.close()
+    return jsonify([dict (r) for r in rows])
+
+
+
+
+
+
+# Câu 2b: DELETE /Book?id=<BookID>
+@app.route('/Book', methods=['DELETE'])
+def delete_Book():
+    # TODO
+    conn = get_db()
+    cur = conn.execute('DELETE FROM Book WHERE BookID = ?', (request.args.get('id'),))
+    conn.commit()
+    deleted = cur.rowcount > 0
+    conn.close()
+    if not deleted:
+        return jsonify({'deleted': False}), 404
+    return jsonify({'deleted': True})
+
+import json
+import sqlite3
+
+
+from flask import Flask, jsonify, request, render_template_string
+
+
+app = Flask(__name__)
+DATABASE = 'MyDataBase.db'  # file SQLite do hệ thống chấm tạo sẵn
+
+
+
+
+def get_db():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row  # cho phép dict(row)
+    return conn
+
+
+
+
+# Câu 3a: POST /Book nhận JSON, lưu và trả ID mới
+@app.route('/Book', methods=['POST'])
+def add_Book():
+    # TODO
+    data = request.get_json()
+    conn = get_db()
+    cur = conn.execute('INSERT INTO Book (BookName, ISBN, PublisherID, CoverImage,Price, CategoryID )' 'VALUES (?,?,?,?,?,?)', [data[k] for k in ['BookName', 'ISBN', 'PublisherID', 'CoverImage', 'Price', 'CategoryID']])
+    conn.commit()
+    new_id= cur.lastrowid
+    conn.close()
+    return jsonify({'BookID': new_id}), 201
+
+
+
+
+
+
+# Câu 3b: PUT /Book nhận JSON gồm BookID và các cột cần sửa
+@app.route('/Book', methods=['PUT'])
+def update_Book():
+    # TODO
+    data=request.get_json()
+    fields = [k for k in ['BookName','ISBN','PublisherID','CoverImage','Price','CategoryID'] if k in data]
+    conn = get_db()
+    exists = conn.execute('SELECT 1 FROM Book WHERE BookID = ?',(data.get('BookID'),)).fetchone()
+    if exists is None:
+        conn.close()
+        return jsonify({'updated':False}),404
+    if fields:
+        conn.execute(' UPDATE Book SET ' + ','.join(k + '= ?' for k in fields) + ' WHERE BookID = ? ', [data[k] for k in fields] + [data['BookID']])
+        conn.commit()
+    conn.close()
+    return jsonify({'updated': True})
+
+
+import json
+import sqlite3
+
+
+from flask import Flask, jsonify, request, render_template_string
+
+
+app = Flask(__name__)
+DATABASE = 'MyDataBase.db'  # file SQLite do hệ thống chấm tạo sẵn
+
+
+
+
+def get_db():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row  # cho phép dict(row)
+    return conn
+
+
+
+
+# Câu 4a: GET /Book/exists?BookName=...&ISBN=...
+@app.route('/Book/exists', methods=['GET'])
+def book_exists():
+    # TODO
+    a=request.args.get('BookName','')
+    b=request.args.get('ISBN','')
+    conn = get_db()
+    row = conn.execute('SELECT 1 FROM Book WHERE BookName = ? AND ISBN = ?', (a, b)).fetchone()
+    conn.close()
+    return jsonify({'exists': row is not None})
+
+
+
+
+# Câu 4b: GET /Book/search?q=...
+@app.route('/Book/search', methods=['GET'])
+def search_book():
+    # TODO
+    pattern ='%' + request.args.get('q','') + '%'
+    conn = get_db()
+    rows = conn.execute('SELECT * FROM Book WHERE BookName LIKE ? OR ISBN LIKE ? OR CoverImage LIKE ? ORDER BY BookID', [pattern] * 3).fetchall()
+    conn.close()
+    return jsonify ([dict(r) for r in rows ])
+
+
+
+
+# Câu 4c: GET /Book/<book_id>/orders
+@app.route('/Book/<int:book_id>/orders', methods=['GET'])
+def book_orders(book_id):
+    # TODO
+    conn = get_db()
+    if conn.execute('SELECT 1 FROM Book WHERE BookID = ?', (book_id,)).fetchone() is None:
+        conn.close()
+        return jsonify({'error': 'Book not found'}),404
+    rows = conn.execute(
+        'SELECT o.OrderID, o.CustomerName, o.OrderDate, d.Quantity FROM Orders o JOIN OrderDetails d ON d.OrderID = o.OrderID ' 'WHERE d.BookID = ? ORDER BY o.OrderID', (book_id,)).fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
+   
+
+
+
+
+# Câu 4d: POST /Book/bulk nhận danh sách JSON
+@app.route('/Book/bulk', methods=['POST'])
+def add_Book_bulk():
+    # TODO
+    data = request.get_json()
+    if not isinstance(data, list) or not data:
+        return jsonify({'inserted':0}),400
+    conn = get_db()
+    conn.executemany(
+        'INSERT INTO Book (BookName, ISBN, PublisherID, CoverImage, Price, CategoryID) VALUES (?,?,?,?,?,?)', [[item[k] for k in ['BookName', 'ISBN', 'PublisherID',  'CoverImage', 'Price', 'CategoryID']] for item in data])
+    conn.commit()
+    conn.close()
+    return jsonify({'inserted': len(data)}),201
+
+
+# ======== PHẦN CỦA BẠN: ClientWeb ========
+client_app = Flask(__name__)  # ClientWeb: ứng dụng web thứ 2
+PAGE = ''' <!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Danh sách Book</title>
+<style>
+body
+{font-family: Arial, sans-serif; margin:24px}
+table
+{border-collapse: collapse}
+th,td
+{border:1px solid #888;padding: 6px 10px}
+th
+{background:#eef2ff}
+</style></head>
+<body>
+<h1>Danh sách Book </h1>
+<table>
+<tr>
+{% for c in columns %}
+<th>{{c}}</th>{% endfor %}</tr>
+{% for row in rows %}<tr>{% for c in columns %}<td>{{ row[c] }}</td>{% endfor %}</tr>{% endfor %}
+</table>
+</body>
+</html>'''
+
+
+# client_get(): gọi GET BASE + '/Book', timeout=3
+# TODO
+def client_get():
+    r=requests.get(BASE + '/Book', timeout=3)
+    return r.json()
+
+
+# Route '/' (hàm client_page): view + CSS, hiển thị dữ liệu nhận từ API
+# TODO
+@client_app.route('/')
+def client_page():
+    return render_template_string(PAGE, columns=['BookID','BookName','ISBN','PublisherID','CoverImage','Price','categoryID'], rows=client_get())
+
