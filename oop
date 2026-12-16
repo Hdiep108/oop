@@ -214,18 +214,49 @@ def search_book():
 # Câu 4c: GET /Book/<book_id>/orders
 @app.route('/Book/<int:book_id>/orders', methods=['GET'])
 def book_orders(book_id):
-    # TODO
     conn = get_db()
+
+    # 1. Sách có không? Không có thì báo 404
     if conn.execute('SELECT 1 FROM Book WHERE BookID = ?', (book_id,)).fetchone() is None:
         conn.close()
-        return jsonify({'error': 'Book not found'}),404
+        return jsonify({'error': 'Book not found'}), 404
+
+    # 2. Lấy danh sách đơn hàng chứa cuốn sách này
     rows = conn.execute(
-        'SELECT o.OrderID, o.CustomerName, o.OrderDate, d.Quantity FROM Orders o JOIN OrderDetails d ON d.OrderID = o.OrderID ' 'WHERE d.BookID = ? ORDER BY o.OrderID', (book_id,)).fetchall()
+        'SELECT o.OrderID, o.CustomerName, o.OrderDate, d.Quantity '
+        'FROM Orders o JOIN OrderDetails d ON d.OrderID = o.OrderID '
+        'WHERE d.BookID = ? ORDER BY o.OrderID',
+        (book_id,)
+    ).fetchall()
+    conn.close()
+
+    # 3. Trả về JSON
+    return jsonify([dict(r) for r in rows])
+
+# Câu 4c: GET /Student/<student_id>/enrollments
+@app.route('/Student/<int:student_id>/enrollments', methods=['GET'])
+def student_enrollments(student_id):
+    # TODO
+    conn=get_db()
+    if conn.execute('SELECT 1 FROM Student WHERE StudentID = ?',(student_id,)).fetchone() is None:
+        conn.close()
+        return jsonify({'error':'Student not found'}),404
+    rows = conn.execute(
+        'SELECT enrollment_id, course_name,credits FROM Enrollment WHERE student_id=? ORDER BY enrollment_id',(student_id,)).fetchall()
     conn.close()
     return jsonify([dict(r) for r in rows])
-   
 
-
+# Câu 4c: GET /Course/<course_id>/feedbacks
+@app.route('/Course/<int:course_id>/feedbacks', methods=['GET'])
+def course_feedbacks(course_id):
+    conn = get_db()
+    rows = conn.execute(
+        'SELECT * FROM Feedback WHERE CourseID = ? ORDER BY FeedbackID',
+        (course_id,)
+    ).fetchall()
+    conn.close()
+    # 4. Chuyển mỗi dòng thành dict rồi trả về JSON;
+    return jsonify([dict(r) for r in rows]), 200
 
 
 # Câu 4d: POST /Book/bulk nhận danh sách JSON
