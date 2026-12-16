@@ -283,3 +283,53 @@ def client_get():
 def client_page():
     return render_template_string(PAGE, columns=['BookID','BookName','ISBN','PublisherID','CoverImage','Price','categoryID'], rows=client_get())
 
+
+
+# ======== PHẦN CỦA BẠN: ClientWeb ========
+client_app = Flask(__name__)  # ClientWeb: ứng dụng web thứ 2
+
+COLS = ['StudentID', 'first_name', 'last_name', 'class_name', 'address', 'email']
+
+PAGE = """
+<style>
+    table, th, td {
+        border: 1px solid #888;
+        border-collapse: collapse;
+        padding: 6px;
+    }
+</style>
+
+<h1>Thông tin Student</h1>
+
+{% if student %}
+<table>
+    <tr>
+        {% for c in columns %}
+            <th>{{ c }}</th>
+        {% endfor %}
+    </tr>
+    <tr>
+        {% for c in columns %}
+            <td>{{ student[c] }}</td>
+        {% endfor %}
+    </tr>
+</table>
+{% else %}
+<p>Không tìm thấy</p>
+{% endif %}
+"""
+# client_get(id): gọi GET BASE + '/Student' với params={'id': id}, timeout=3
+# TODO
+def client_get(id):
+    r = requests.get(BASE + '/Student', params={'id': id}, timeout=3)
+    if r.status_code == 404:
+        return None
+    return r.json()
+
+# Route '/' (hàm client_page): view + CSS, hiển thị dữ liệu nhận từ API
+# TODO
+@client_app.route('/', methods=['GET'])
+def client_page():
+    student = client_get(request.args.get('id'))
+    return render_template_string(PAGE, columns=COLS, student=student)
+
